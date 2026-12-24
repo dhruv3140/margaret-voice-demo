@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Margaret — Communication Practice Simulator</title>
+<meta name="description" content="A voice-first training prototype: practise a respectful conversation with a fictional resident who is reluctant to shower." />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫖</text></svg>" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">M</span>
+    <div>
+      <h1>Margaret</h1>
+      <p>Communication practice simulator</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-warn" title="No real person is represented. All details are invented.">Fictional resident · training only</span>
+    <button id="coachToggle" class="btn btn-ghost" aria-pressed="false">Coach view</button>
+    <button id="endBtn" class="btn btn-ghost">End &amp; get feedback</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ── Conversation ─────────────────────────────────────────────── -->
+  <section class="card session" aria-label="Conversation">
+    <div class="resident">
+      <div class="avatar" id="avatar">
+        <span class="initials">MD</span>
+        <span class="speaking-ring" aria-hidden="true"></span>
+      </div>
+      <div class="resident-meta">
+        <h2>Margaret Doyle <span class="age">82</span></h2>
+        <p class="sub">Room 12, Willow House · mild memory loss · declined a shower this morning</p>
+        <p class="status" id="status" aria-live="polite">Ready when you are.</p>
+      </div>
+    </div>
+
+    <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Conversation transcript"></div>
+
+    <div class="composer">
+      <button id="micBtn" class="btn btn-mic" aria-pressed="false">
+        <span class="mic-dot" aria-hidden="true"></span>
+        <span id="micLabel">Hold to talk</span>
+      </button>
+      <form id="textForm" class="textform" autocomplete="off">
+        <label class="sr-only" for="textInput">Type what you would say</label>
+        <input id="textInput" type="text" placeholder="Or type what you'd say, then press Enter…" maxlength="400" />
+        <button class="btn btn-send" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="composer-foot">
+      <p id="voiceNote" class="hint">Voice input uses your browser's speech recognition. Typing works everywhere.</p>
+      <div class="samples">
+        <label for="sampleSelect" class="sr-only">Insert a sample line</label>
+        <select id="sampleSelect">
+          <option value="">Insert a sample line…</option>
+          <option value="Hello Margaret, I'm Aarav. I'm here to help with your morning routine.">Respectful opening</option>
+          <option value="How are you feeling this morning, Margaret?">Ask how she feels</option>
+          <option value="May I help you with a shower when you're ready?">Ask consent</option>
+          <option value="Come on Margaret, we need to hurry up, the shower is now.">Rushed and forceful</option>
+          <option value="I'm really struggling with this, I don't know what to do.">Student distress</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Coach / engine state ─────────────────────────────────────── -->
+  <aside class="card coach" id="coachPanel" aria-label="Coach view" hidden>
+    <h3>Engine state <span class="tag">demo view</span></h3>
+
+    <div class="meter-block">
+      <div class="meter-head"><span>Rapport</span><span id="trustValue">20</span></div>
+      <div class="meter"><div class="meter-fill" id="trustFill" style="width:20%"></div></div>
+    </div>
+
+    <dl class="facts">
+      <dt>Tone detected</dt><dd id="toneValue">—</dd>
+      <dt>Intent</dt><dd id="intentValue">—</dd>
+      <dt>Stage</dt><dd id="stageValue">opening</dd>
+      <dt>Consent asked</dt><dd id="consentValue">no</dd>
+      <dt>Safety</dt><dd id="safetyValue">normal</dd>
+    </dl>
+
+    <h4>What she remembers</h4>
+    <ul class="chips" id="memoryChips"><li class="chip chip-empty">nothing yet</li></ul>
+
+    <h4>Coach nudge</h4>
+    <p class="nudge" id="nudge">Open with your name and a calm, unhurried greeting.</p>
+  </aside>
+</main>
+
+<!-- ── Handoff overlay ──────────────────────────────────────────────── -->
+<div class="overlay" id="handoffOverlay" hidden>
+  <div class="modal modal-handoff" role="dialog" aria-modal="true" aria-labelledby="handoffTitle">
+    <span class="badge badge-alert">Safety handoff</span>
+    <h2 id="handoffTitle">Margaret has stepped out of character</h2>
+    <p>The simulator has paused the scenario because you sounded genuinely distressed. This is what the real product would do: stop the role-play, protect the learner, and bring a human trainer in.</p>
+    <div class="handoff-card">
+      <p><strong>Trainer notified</strong> — a summary of the last two minutes has been attached to the session.</p>
+      <p class="mono">queue: trainer-review · priority: normal · resident: paused</p>
+    </div>
+    <p class="small">In production this triggers a live hand-off to the shift trainer, and the session resumes only when the learner chooses to continue.</p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="handoffContinue">Resume the scenario</button>
+      <button class="btn btn-ghost" id="handoffEnd">End and see feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Feedback overlay ─────────────────────────────────────────────── -->
+<div class="overlay" id="feedbackOverlay" hidden>
+  <div class="modal modal-feedback" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+    <span class="badge" id="fbBand">Session feedback</span>
+    <h2 id="fbTitle">How that conversation went</h2>
+    <p class="small" id="fbSummary"></p>
+
+    <div class="scores" id="fbScores"></div>
+
+    <div class="fb-columns">
+      <div>
+        <h4>What worked</h4>
+        <ul id="fbGood"></ul>
+      </div>
+      <div>
+        <h4>What to try next time</h4>
+        <ul id="fbImprove"></ul>
+      </div>
+    </div>
+
+    <h4>Moments that mattered</h4>
+    <ul class="quotes" id="fbQuotes"></ul>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="fbRestart">Start a new session</button>
+      <button class="btn btn-ghost" id="fbClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">
+  <p>Prototype for the GEMINI Education AI Agent Development internship. Margaret Doyle is invented — no real resident, student or care record is used anywhere in this app. Runs entirely in your browser; no server, no API keys, no data leaves the page.</p>
+</footer>
+
+<script src="dialogue.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
