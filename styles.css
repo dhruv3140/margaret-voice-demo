@@ -132,7 +132,9 @@ html, body {
 .resident-meta .status { margin: 6px 0 0; font-size: 13px; color: var(--teal); font-weight: 600; }
 
 .transcript {
-  flex: 1; overflow-y: auto; padding: 22px 20px;
+  /* min-height:0 lets the flex item actually shrink so the transcript scrolls
+     inside the card instead of pushing the page taller. */
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 22px 20px;
   display: flex; flex-direction: column; gap: 14px;
   scroll-behavior: smooth;
 }
