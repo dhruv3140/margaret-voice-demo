@@ -98,7 +98,12 @@ html, body {
 }
 
 /* ── Session ─────────────────────────────────────────────────────── */
-.session { display: flex; flex-direction: column; min-height: 70vh; overflow: hidden; }
+.session {
+  display: flex; flex-direction: column; overflow: hidden;
+  /* A fixed viewport-relative height keeps the transcript scrolling inside the
+     card instead of growing the whole page. */
+  height: min(74vh, 720px); min-height: 460px;
+}
 
 .resident {
   display: flex; align-items: center; gap: 14px;
